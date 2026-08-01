@@ -1,0 +1,62 @@
+Scenario 3 — Entire Data Center Migration to AWS
+Your company owns an on-premises data center hosting around 400 virtual machines. These include Java applications, Windows IIS applications, Oracle databases, SQL Server databases, file servers, Active Directory, Jenkins, and monitoring tools. The business has decided to migrate completely to AWS within six months. Applications have different availability requirements, ranging from development environments to mission-critical banking applications. The company has a dedicated AWS Direct Connect connection to AWS.
+As the lead DevOps engineer, explain how you would approach the migration. How would you categorize applications? Which AWS migration services would you use? How would you migrate compute, databases, storage, networking, DNS, and identity? Explain your migration sequence, validation process, rollback plan, and post-migration activities.
+
+1. Create AWS infrastructure (VPC, IAM, Security, Monitoring) 
+ ↓
+2. Connect AWS to On-Prem (Direct Connect) 
+ ↓
+3. Discover applications and dependencies
+ ↓
+4. Group applications into migration waves 
+ ↓
+5. Replicate VMs (AWS MGN) 
+ ↓
+6. Replicate databases (AWS DMS) 
+ ↓
+7. Copy file servers (AWS DataSync)
+ ↓
+8. Set up Active Directory in AWS 
+ ↓
+9. Launch EC2 test instances
+ ↓
+10. Validate applications and databases
+ ↓
+11. Cut over users by updating DNS
+ ↓
+12. Monitor and optimize
+ ↓
+13. Keep on-premises available for rollback 
+ ↓
+14. Decommission the old data center
+
+
+Scenario 4 — Cross-Cloud Migration (AWS → Azure)
+Your company has been running production workloads in AWS for the last five years. Due to new enterprise agreements, management wants to migrate the complete platform to Microsoft Azure over the next twelve months. The environment includes Amazon EKS, Amazon RDS, Amazon S3, Amazon Route 53, CloudWatch, IAM, Jenkins, and Terraform. Customer-facing applications must remain available throughout the migration.
+Explain your migration strategy. Map every AWS service to its Azure equivalent. Describe how you would migrate Kubernetes clusters, databases, storage, DNS, monitoring, secrets, networking, CI/CD, and Infrastructure as
+
+1. Assess the AWS environment
+ ↓
+2. Build the Azure environment 
+ ↓
+3. Create Azure equivalents (AKS, Database, Storage, DNS, Monitoring)
+ ↓
+4. Deploy applications to AKS
+ ↓
+5. Replicate databases
+ ↓
+6. Copy files to Azure Blob Storage
+ ↓
+7. Migrate secrets and identities
+ ↓
+8. Configure monitoring and networking
+ ↓
+9. Test the complete Azure environment
+ ↓
+10. Redirect users by updating DNS
+ ↓
+11. Monitor Azure in production
+ ↓
+12. Keep AWS available for rollback
+ ↓
+13. Decommission AWS after validation
