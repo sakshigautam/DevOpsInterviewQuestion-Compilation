@@ -60,3 +60,407 @@ Explain your migration strategy. Map every AWS service to its Azure equivalent. 
 12. Keep AWS available for rollback
  ↓
 13. Decommission AWS after validation
+
+
+A production MySQL database stores approximately 25 TB of customer data and receives nearly 8,000 write operations per second. The company wants to migrate from self-managed MySQL running on EC2 to Amazon Aurora MySQL. The migration must not result in data loss, and the maintenance window is limited to five minutes.
+Explain your complete migration plan. Which AWS migration services would you use? How would you migrate schema, continuous data changes, and application connections? How would you validate data consistency? What would your rollback procedure look like if the new database experiences performance issues after production traffic is switched?
+
+
+                                 START
+                                   │
+                                   ▼
+                   Existing Production Environment
+            ┌──────────────────────────────────────────┐
+            │ Application                              │
+            │      │                                   │
+            │      ▼                                   │
+            │ MySQL Database on EC2 (25 TB)            │
+            │ ~8000 Writes/Second                      │
+            └──────────────────────────────────────────┘
+                                   │
+                                   ▼
+───────────────────────────────────────────────────────────────────────────────
+                    STEP 1 - PREPARE TARGET DATABASE
+───────────────────────────────────────────────────────────────────────────────
+
+                 Create Amazon Aurora MySQL Cluster
+                              │
+                              ▼
+                  Configure Security Groups
+                  Configure Parameter Groups
+                  Create DB Users
+                  Enable Monitoring
+                              │
+                              ▼
+
+───────────────────────────────────────────────────────────────────────────────
+                    STEP 2 - SCHEMA MIGRATION
+───────────────────────────────────────────────────────────────────────────────
+
+                  AWS Schema Conversion Tool (SCT)
+                              │
+                              ▼
+      Copy Schema Objects
+
+      ✔ Tables
+      ✔ Primary Keys
+      ✔ Foreign Keys
+      ✔ Indexes
+      ✔ Views
+      ✔ Stored Procedures (supported)
+
+                              │
+                              ▼
+
+        Aurora now has the SAME database structure
+                 (No customer data yet)
+
+───────────────────────────────────────────────────────────────────────────────
+                    STEP 3 - INITIAL DATA LOAD
+───────────────────────────────────────────────────────────────────────────────
+
+               AWS Database Migration Service
+                 Migration Type: Full Load
+
+                              │
+                              ▼
+
+          Copy existing 25 TB production data
+
+                              │
+                              ▼
+
+        Application still serves production traffic
+
+        Users
+           │
+           ▼
+     Application
+           │
+           ▼
+      MySQL on EC2
+
+                              │
+                              ▼
+
+          Aurora is receiving copied data
+
+───────────────────────────────────────────────────────────────────────────────
+              STEP 4 - CONTINUOUS DATA REPLICATION
+───────────────────────────────────────────────────────────────────────────────
+
+             AWS DMS
+       Migration Type:
+ Full Load + Change Data Capture (CDC)
+
+                    New Transactions
+                           │
+                           ▼
+
+                 MySQL Transaction Logs
+                           │
+                           ▼
+                    AWS DMS reads logs
+                           │
+                           ▼
+        Replicate every INSERT / UPDATE / DELETE
+                           │
+                           ▼
+                    Amazon Aurora
+
+         Source and Target stay synchronized
+
+───────────────────────────────────────────────────────────────────────────────
+                   STEP 5 - MONITOR REPLICATION
+───────────────────────────────────────────────────────────────────────────────
+
+            Monitor DMS Replication Lag
+
+             Example
+
+             MySQL Latest TX = 500000
+
+             Aurora Latest TX = 499998
+
+             Lag = 2 Transactions
+
+                     Wait until
+
+                  Replication Lag = 0
+
+───────────────────────────────────────────────────────────────────────────────
+                 STEP 6 - MAINTENANCE WINDOW
+                     (Maximum 5 Minutes)
+───────────────────────────────────────────────────────────────────────────────
+
+1. Put application in Maintenance Mode
+
+            OR
+
+2. Stop all write transactions
+
+                           │
+                           ▼
+
+           Wait until DMS finishes remaining changes
+
+                           │
+                           ▼
+
+                Replication Lag = ZERO
+
+                           │
+                           ▼
+
+            No pending transactions remain
+
+───────────────────────────────────────────────────────────────────────────────
+                  STEP 7 - APPLICATION CUTOVER
+───────────────────────────────────────────────────────────────────────────────
+
+                BEFORE
+
+ Application
+      │
+      ▼
+mysql.company.com
+
+                AFTER
+
+ Application
+      │
+      ▼
+Aurora Cluster Endpoint
+
+OR (Preferred Enterprise Approach)
+
+Application
+      │
+      ▼
+database.company.com
+      │
+      ▼
+Initially → MySQL
+
+Update DNS
+
+database.company.com
+      │
+      ▼
+Aurora Cluster
+
+Application restart/reload if required
+
+───────────────────────────────────────────────────────────────────────────────
+                    STEP 8 - VALIDATION
+───────────────────────────────────────────────────────────────────────────────
+
+Compare both databases
+
+✔ Row Count
+
+SELECT COUNT(*)
+
+------------------------
+
+✔ Random Data Validation
+
+SELECT * WHERE ID=...
+
+------------------------
+
+✔ DMS Validation
+
+Source = Target
+
+------------------------
+
+✔ Checksums
+
+Orders Table
+
+Old MySQL = ABC123
+
+Aurora    = ABC123
+
+------------------------
+
+✔ Application Testing
+
+Login
+
+Create Customer
+
+Update Order
+
+Search
+
+Reports
+
+Payments
+
+───────────────────────────────────────────────────────────────────────────────
+                    STEP 9 - MONITORING
+───────────────────────────────────────────────────────────────────────────────
+
+CloudWatch
+
+Monitor
+
+✔ CPU
+
+✔ Memory
+
+✔ Connections
+
+✔ Read Latency
+
+✔ Write Latency
+
+✔ Storage
+
+✔ Slow Queries
+
+✔ Errors
+
+───────────────────────────────────────────────────────────────────────────────
+                 SUCCESSFUL MIGRATION COMPLETE
+───────────────────────────────────────────────────────────────────────────────
+
+Users
+
+     │
+
+Application
+
+     │
+
+Amazon Aurora MySQL
+
+───────────────────────────────────────────────────────────────────────────────
+                     ROLLBACK PLAN
+───────────────────────────────────────────────────────────────────────────────
+
+Aurora Performance Problem?
+
+        High CPU
+
+        Slow Queries
+
+        Lock Waits
+
+        Timeouts
+
+               │
+               ▼
+
+Stop Application Writes
+
+               │
+               ▼
+
+Change DB Endpoint
+
+Aurora
+
+↓
+
+MySQL
+
+(or revert DNS)
+
+database.company.com
+
+↓
+
+MySQL
+
+               │
+               ▼
+
+Restart / Reload Application
+
+               │
+               ▼
+
+Users again connect to MySQL
+
+               │
+               ▼
+
+Investigate Aurora
+
+• Missing Indexes
+
+• Wrong Instance Size
+
+• Parameter Group Issues
+
+• Query Tuning
+
+• Connection Pool
+
+               │
+               ▼
+
+Fix Problems
+
+               │
+               ▼
+
+Retry Cutover Later
+
+
+
+
+
+Your organization currently uses Jenkins with nearly 700 pipelines, hundreds of shared libraries, self-hosted Linux and Windows agents, SonarQube integration, Artifactory, and Kubernetes deployments. Management has decided to migrate completely to Azure DevOps Pipelines while ensuring that existing development teams continue releasing software without interruption.
+Describe your migration approach. How would you migrate pipelines, credentials, agents, artifacts, deployment strategies, approvals, secrets, and rollback mechanisms? Explain how you would run both CI/CD systems in parallel before decommissioning Jenkins.
+
+
+Existing Jenkins 700 Pipelines + Shared Libraries 
+ │ 
+▼
+ Analyze Existing Pipelines
+ │ 
+▼ 
+ Group Similar Pipelines Together Java | .NET | Node | Python | Docker 
+ │ 
+▼ 
+ Create Azure DevOps Project
+ │ 
+▼
+ Configure Repositories & Permissions
+ │ 
+▼
+ Configure Self-hosted Linux/Windows Agents 
+ │
+▼
+ Configure Service Connections Kubernetes SonarQube Artifactory Azure Key Vault 
+ │ 
+▼ 
+ Convert Jenkinsfile → Azure YAML
+ │ 
+▼ 
+ Convert Shared Libraries → YAML Templates
+ │ 
+▼ 
+ Import Secrets into Key Vault
+ │ 
+▼ 
+ Test Pipelines (Non-Production)
+ │ 
+▼ 
+ Run Jenkins + Azure in Parallel
+ │ 
+▼ 
+ Compare Build Outputs & Deployments
+ │
+▼
+ Gradually Move Teams to Azure DevOps
+ │ 
+▼ 
+ Disable Jenkins Pipelines
+ │ 
+▼ 
+ Decommission Jenkins
