@@ -1,0 +1,18 @@
+DevOps Interview Questions : Ansible and Azure
+
+1) What is the difference between ansible module and ansible plugin.
+2) What is the ansible roles , what is the structure of ansible roles , What kinds of ansible roles have you created and used in the organization.
+3) What are handlers in ansible?
+4) How will you run ansible playbook for 100 VMs , mainly azure VMs. How connection will be established.
+5) Have you worked on Ansible Automation Platform, how credentials are kept in AAP , how credentials are kept in sync if rotated with vault?
+6) How you achieve idempotency in Ansible?
+7) Can 2 ansible playbooks run in same time on the same host?
+8) If ansible playbook fails for few VMs will it retry again for those VMs?
+9) What will be the ansible playbook output if it fails for few VMs?
+10) How Ansible make sure that configuration is same on all the VMs where playbook is to be executed?
+11) How will you secure any PaaS in Azure , and establish networking part for that ?
+12) Which  IaaS in Azure will you choose to make the application resilient and highly available?
+13) How will you isolate different Kubernetes workloads for different team?
+14) If any docker image has vulnerability which is used by multiple teams , how will you resolve it?
+15) If we deployed helm release now manually using kubectl we added some values in the pod , so in next deployment those values will be there or wiped off?
+16) Suppose an user is trying to access containers of the storage account , but it seems user doesn't have access , what can be the reason?
